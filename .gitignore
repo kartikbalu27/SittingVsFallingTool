@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.egg-info/
+models/
+.env
+data/*/clip.mp4
+data/*/overlay.mp4
+data/*/frames/
+demos/*/clip.mp4
+.pytest_cache/
