@@ -69,13 +69,19 @@ Each of these is reported by condition: plain view vs. partly hidden, sit vs. cr
   - The pose rule alerts at the first frame where it fires.
 
 ## Alert policy (what the tool does)
+Measurements are in **torso lengths** (shoulder to hip while upright), which still work when the legs are hidden. Head speed is how fast the head moves down the image. A **candidate** starts when the head drops at least `v_fast` per second; only past frames are used.
+
 | Tool event type | Alert? | When |
 |---|---|---|
-| `fall` | **yes** | A fast drop of the head or top of the body (at least `drop_frac` of the person's standing height, within `drop_window_s`), then low or horizontal for at least P. |
-| `fall_occluded` | **yes**, with a lower score | A fast drop, then the person disappears from view (track lost) and does not come back upright within P. |
-| `sit_or_crouch` | no, logged | The person lowered slowly with the torso staying upright. |
-| `unclear_down` | no, logged for review | The person lowered slowly and ended horizontal, as in lying down on purpose or a slow collapse. |
-| `unclear` | no, logged | Not enough pose data to decide, for example a person never seen standing or no torso keypoints. |
+| `fall` (path `horizontal`) | **yes** | A candidate, then for at least `down_share` of the frames seen in the last P: torso at least `down_min_torso_deg` from vertical, and head at least `drop_min` below where it started. |
+| `fall` (path `deep`) | **yes** | A very fast candidate (peak at least `v_very_fast`), then the head at least `drop_deep` below where it started for `down_share` of the last P, at any torso angle. This covers people lying toward or away from a high camera, whose torso still looks vertical in the image. |
+| `fall_occluded` | **yes**, with a lower score | A very fast candidate, then the track disappears within `lost_after_drop_s` and isn't seen again for P. |
+| `recovered` | no, logged | The head came back up (above `recover_frac` of its deepest drop), as in a crouch or bend followed by standing. |
+| `sit_or_crouch` | no, logged | A candidate that never met an alert condition, with the torso mostly upright, as in a quick sit or kneel. |
+| `unclear_down` | no, logged for review | A candidate that never met an alert condition, ending mostly horizontal. |
+| `unclear` | no, logged | A candidate on a person never seen upright, so no standing reference exists. |
+
+Slow lowerings (sitting or lying down on purpose) never start a candidate, so they produce no event at all. All the numbers live in `configs/default.yaml`, and their tuning is in `reports/tuning_dev.md`.
 
 Every event row carries:
 - track ID, plus any stitched track IDs
@@ -118,4 +124,5 @@ All the numbers in this policy live in `configs/default.yaml`, and its sha256 is
 |---|---|---|
 | 2026-11-17 | First draft | Step 1 |
 | 2026-11-18 | Fixed. Added `fall_recovered`, the hidden-fall rule, the sit-then-lie rule, the delay reasoning, and what the tool does not do | Paper notes (`PAPER_NOTES.md`) |
+| 2026-11-19 | Alert-policy table rewritten to describe the rule as built in Step 5: torso-length units, the `horizontal`, `deep` and `occluded` paths, and the `recovered` event type. Labels and scoring rules are **unchanged** | The draft table predated the dev measurements. Those showed the torso looks vertical when someone lies toward a high camera, and that head height drifts as people walk toward the camera |
 | 2026-11-19 | Added the **short-tail fall** rule: a fall with at least 2.5 s (but less than D_max) of video after `ground` is scored with a window cut at the clip's end. Only falls with less than 2.5 s left are censored. Decided before any tuning, from the label timings alone, with no model or tool output seen | All 4 CAUCAFall dev falls and 2 Week 3 falls ended less than 4 s after `ground`, so only 4 generated falls would have been scored (gap 28) |

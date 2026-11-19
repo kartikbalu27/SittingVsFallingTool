@@ -18,6 +18,9 @@ pip install -e ".[yolo,jev,dev]"     # or just `pip install -e .` for the offlin
 ## Input format
 One JSON object per frame, the same as the team's YOLO output. See `examples/team_sample_line.jsonl` and `src/fall_events/schema.py`.
 
+## How the rule works
+See the alert-policy table in `docs/EVENT_DEFINITIONS.md` and the docstring of `src/fall_events/detector.py`.
+
 ## Docs
 `docs/EVENT_DEFINITIONS.md` (labels, alert policy), `docs/THRESHOLDS.md` (go/no-go limits), `docs/PAPER_NOTES.md`, `docs/GAPS.md`.
 
@@ -27,6 +30,10 @@ One JSON object per frame, the same as the team's YOLO output. See `examples/tea
 | `fall-events poses --video new.mp4 --out-dir out/` | YOLO pose + ByteTrack on every frame -> `poses.jsonl` (+ `.meta.json`: versions, model hash, device, speed) | `[yolo]` |
 | `fall-events poses --clip <id>` / `--split dev` | same, for clips in `data/` (dev only before the freeze) | `[yolo]` |
 | `fall-events overlay --clip <id>` / `--video ... --out-dir ...` | draws boxes, track IDs and keypoints onto the video, to check tracking by eye | `[yolo]` (OpenCV) + ffmpeg |
+| `fall-events detect --poses poses.jsonl --out events.jsonl` | **the fall tool**: causal temporal rule -> one JSON line per event (track ID, start, alert time, type, score, evidence, config sha256) | core only |
+| `fall-events detect --clip <id>` | same, for a dev clip in `data/` | core only |
+| `fall-events evaluate --split dev` | event-level results against the labels -> `reports/dev.md` + `reports/dev_summary.json` | core only |
+| `python scripts/tune_dev.py` | dev-only sensitivity sweep and grid -> `reports/tuning_dev.md` | core only |
 | `fall-events quality --split dev` | data-quality table: no person, duplicate boxes, missing torso/head keypoints, broken tracks -> `reports/pose_quality_dev.md` | core only |
 | `fall-events check-poses <poses.jsonl>` | validates a pose file against the team format | core only |
 | `fall-events check-labels --split dev` | checks event labels against `docs/EVENT_DEFINITIONS.md` | core only |

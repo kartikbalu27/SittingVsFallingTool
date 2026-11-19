@@ -1,6 +1,8 @@
 # fall-events configuration. Every number the event logic and scoring use lives here.
-# The sha256 of this file is written into every output. Values below are the STARTING values
-# from the plan; Step 5 tunes the detector values on dev clips only, then the file is frozen (Step 7).
+# The sha256 of this file is written into every output. Detector values are tuned on dev clips
+# only (Step 5, see reports/tuning_dev.md); the file is then frozen (Step 7).
+# Body measurements are in units of the person's *torso length* (shoulder-mid to hip-mid while
+# upright), which survives leg occlusion; speeds are torso lengths per second.
 
 scoring:                    # from docs/EVENT_DEFINITIONS.md and docs/THRESHOLDS.md
   d_max_s: 4.0              # alert must come within this long after `ground`, else it is a miss
@@ -9,20 +11,34 @@ scoring:                    # from docs/EVENT_DEFINITIONS.md and docs/THRESHOLDS
   nonfall_tail_s: 3.0       # an alert up to this long after a non-fall event ends is charged to it
 
 detector:
-  kp_min_conf: 0.3          # keypoints below this confidence count as missing
+  # --- cleaning (tracks.py) ---
   det_min_conf: 0.3         # person boxes below this confidence are ignored
-  track_hold_s: 1.0         # a track missing for up to this long keeps its last state
-  dup_overlap: 0.7          # two boxes in one frame overlapping by more than this share of the smaller box = one person; keep the higher-confidence box
-  stitch_gap_s: 2.0         # a new track starting within this long of a lost one, nearby, is stitched on
-  stitch_dist_h: 0.75       # "nearby": centre distance in units of the person's standing height
-  ref_window_s: 3.0         # standing height = median box height over this long while upright
-  upright_max_torso_deg: 30 # torso within this angle of vertical counts as upright
-  drop_frac: 0.4            # fall candidate: head/top drops by at least this fraction of standing height ...
-  drop_window_s: 1.0        # ... within this long
-  persist_s: 2.0            # P: must stay down / lowered (or lost after the drop) this long before alerting
-  down_min_torso_deg: 60    # torso at least this far from vertical counts as horizontal
-  lowered_min_drop: 0.3     # top at least this far below standing height counts as lowered
-  lost_after_drop_s: 1.0    # vanishing within this long after a fast drop -> fall_occluded path
+  kp_min_conf: 0.3          # keypoints below this confidence count as missing
+  dup_overlap: 0.7          # two boxes overlapping by more than this share of the smaller one = one person
+  stitch_gap_s: 2.0         # a new raw track starting within this long of a lost one ...
+  stitch_dist_h: 0.75       # ... and within this many standing heights of where it was lost, is the same person
+  ref_window_s: 3.0         # body scale and standing height come from the last this-many seconds
+  # --- measurements (detector.py) ---
+  upright_max_torso_deg: 30 # torso within this angle of vertical = upright (used for the body scale)
+  speed_lag_s: 0.25         # head speed = change in head height over about this long
+  # --- the rule ---
+  v_fast: 2.0               # a fall candidate starts when the head drops at least this fast (torso lengths/s)
+  drop_window_s: 1.0        # the candidate's peak speed is taken over this long from its start
+  persist_s: 2.0            # P: must stay down for (down_share of) this long before alerting
+  down_share: 0.8           # share of observed frames in the last P that must be "down"
+  min_observed_share: 0.3   # below this share of frames seen, the track counts as lost for the window
+  # path "horizontal": peak speed >= v_fast, then torso >= down_min_torso_deg and head >= drop_min below its start
+  down_min_torso_deg: 50    # tuned 2026-11-19: was 60, the top edge of the passing range 45-60 (reports/tuning_dev.md)
+  drop_min: 1.0
+  # path "deep": peak speed >= v_very_fast, then head >= drop_deep below its start (any torso angle;
+  # covers people lying toward or away from a high camera, whose torso still looks vertical)
+  v_very_fast: 4.0
+  drop_deep: 2.5
+  # path "occluded": peak speed >= v_very_fast, then the track disappears within lost_after_drop_s
+  # and stays gone for P
+  lost_after_drop_s: 1.0
+  recover_frac: 0.5         # the head coming back above this share of its deepest drop = recovered (no alert)
+  candidate_expire_s: 4.5   # a candidate with no alert by this long after it started is closed
 
 baselines:
   pose_rule_aspect: 1.0     # single-frame pose rule: box width/height at or above this ...

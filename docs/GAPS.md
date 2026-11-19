@@ -59,3 +59,15 @@
 32. **A false "person" at the frame edge.**
     - In `w2_fall`, a thin box along the left edge (40 px wide, confidence 0.26–0.31) flickers on and off from 3.2 s, with its own track ID.
     - It never moves, so it can't trigger a fall. But it shows that the tool must judge each track separately, and ignore boxes below `det_min_conf`.
+33. **The rule was tuned on 7 falls and 11 non-falls, and one setting has very little room.**
+    - On dev it catches 7 of 7 scored falls with 0 false alerts on 11 non-falls. That's on the clips it was tuned on, so it is not evidence.
+    - The start-speed setting `v_fast` passes only between 1.75 and 2.25 torso lengths per second. At 1.5 a false alert appears; at 2.5 the slow backward fall in `cf_s1_fall_backward` is missed (peak 2.31).
+    - The kneels come close to the "very fast" path: peaks of 3.3–3.4 against 4.0, and `d3` reaches a drop of 2.04 against 2.5.
+    - Held-out sits, kneels or falls a little faster or slower than these could flip a result. See `reports/tuning_dev.md`.
+34. **Speeds and angles are measured in the image, so they depend on the camera.**
+    - Head speed is in torso lengths per second *as seen by the camera*. A fall toward or away from a high camera looks slower and shallower than the same fall seen side-on.
+    - Torso angle depends on viewing direction: someone lying toward the camera looks upright.
+    - The `deep` path covers the second case on dev, but a new camera height or angle may need re-tuning. That's why the held-out clips use new angles, and why results are reported by view.
+35. **Slow falls are not detected by design.**
+    - A fall slower than `v_fast` (2 torso lengths per second, as seen) never starts a candidate, for example a slow collapse or sliding down a wall.
+    - Those falls are missed, and nothing is logged for them. OmniFall's separate "fallen" state, which would cover this, isn't used (gap 23).

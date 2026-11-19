@@ -169,6 +169,44 @@ def _quality(args: argparse.Namespace) -> int:
     return 0
 
 
+def _detect(args: argparse.Namespace) -> int:
+    import json
+    import time
+
+    from . import detector
+
+    cfg, sha = cfgmod.load(args.config)
+    if args.clip:
+        _resolve_clip(args)  # applies the held-out guard
+        poses = DATA / args.clip / "poses.jsonl"
+    elif args.poses:
+        poses = Path(args.poses)
+    else:
+        raise SystemExit("give --poses <file> or --clip <id>")
+    frames = read_poses(poses)
+    t0 = time.perf_counter()
+    events = detector.run(frames, cfg)
+    ms = 1000 * (time.perf_counter() - t0) / max(len(frames), 1)
+    rows = [e.row(sha) for e in events]
+    out = Path(args.out) if args.out else (DATA / args.clip / "events.jsonl" if args.clip else Path("events.jsonl"))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    alerts = [r for r in rows if r["alert"]]
+    print(f"{poses}: {len(frames)} frames, {len(rows)} event(s), {len(alerts)} alert(s); "
+          f"event logic {ms:.2f} ms/frame; config {sha[:12]} -> {out}")
+    for r in rows:
+        ev = r["evidence"]
+        when = f"ALERT at {r['alert_time_s']:.2f} s" if r["alert"] else f"no alert ({ev.get('closed')})"
+        print(f"  track {r['track_id']} {r['event_type']:14s} start {r['event_start_s']:.2f} s  {when}  score {r['score']}")
+    return 0
+
+
+def _evaluate(args: argparse.Namespace) -> int:
+    from . import report
+
+    return report.evaluate_split(args.split, args.config, DATA, write=not args.no_write)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="fall-events", description="Offline, causal sit-vs-fall event tool.")
     p.add_argument("--version", action="version", version=f"fall-events {__version__}")
@@ -192,6 +230,18 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--poses", help="poses.jsonl (default: <folder>/poses.jsonl)")
     c.add_argument("--out", help="overlay.mp4 path (default: <folder>/overlay.mp4)")
     c.set_defaults(func=_overlay)
+    c = sub.add_parser("detect", help="run the causal fall rule on a poses.jsonl -> events.jsonl (offline)")
+    c.add_argument("--poses", help="any poses.jsonl in the team format")
+    c.add_argument("--clip", help="clip ID in data/ (dev only before the freeze)")
+    c.add_argument("--allow-heldout", action="store_true", help="only after the freeze (Step 7)")
+    c.add_argument("--out", help="events.jsonl path (default: next to the input, or ./events.jsonl)")
+    c.add_argument("--config", default=None)
+    c.set_defaults(func=_detect, video=None, out_dir=None, split=None)
+    c = sub.add_parser("evaluate", help="event-level results for a split -> reports/<split>.md (offline)")
+    c.add_argument("--split", default="dev")
+    c.add_argument("--config", default=None)
+    c.add_argument("--no-write", action="store_true", help="print only")
+    c.set_defaults(func=_evaluate)
     c = sub.add_parser("quality", help="pose data-quality summary: missing people/keypoints, duplicate boxes, broken tracks")
     c.add_argument("clips", nargs="*", help="clip IDs (default: every clip in --split)")
     c.add_argument("--split", default="dev")
