@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+ho4_fall_plain,woman_hivis,fall,,10.03,1.5,3.0,none,,y,slips 1.5 (arms out); falling back 1.75-2.0; on the floor legs up 2.25-2.75; flat and still 3.0

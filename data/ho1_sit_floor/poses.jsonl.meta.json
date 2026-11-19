@@ -1,0 +1,23 @@
+{
+  "video": "clip.mp4",
+  "frames": 240,
+  "expected_frames": 240,
+  "fps": 24.0,
+  "frame_w": 1280,
+  "frame_h": 720,
+  "model": "yolo11n-pose.pt",
+  "model_sha256": "869e83fcdffdc7371fa4e34cd8e51c838cc729571d1635e5141e3075e9319dc0",
+  "tracker": "bytetrack.yaml",
+  "conf": 0.25,
+  "imgsz": 640,
+  "device": "mps",
+  "ultralytics": "8.4.215",
+  "torch": "2.15.0",
+  "machine": "arm64",
+  "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+  "elapsed_s": 6.0,
+  "pose_fps_overall": 40.03,
+  "pose_fps_steady": 59.32,
+  "warmup_frames_excluded": 10,
+  "note": "overall includes model load and GPU set-up; steady excludes the first warmup frames"
+}

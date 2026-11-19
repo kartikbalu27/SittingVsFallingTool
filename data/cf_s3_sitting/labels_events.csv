@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+cf_s3_sitting,subject3,sit,2.75,13.05,,,partial,,y,carries the chair over 0-2.5; lowers 2.75-4.0; seated at the desk 4.25 to the end; chair and desk hide part of her

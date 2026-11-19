@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+cf_s3_fall_backward,subject3,fall,,8.3,2.75,3.75,none,,y,at the TV unit 0-2.5; goes down backward 2.75; sitting on the floor 3.0; lying 3.5; still 3.75

@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+ho1_sit_floor,woman_hivis,sit,1.25,10.03,,,none,,y,starts lowering 1.25; squats 1.5-1.75; seated 2.25; legs out against the crates from 2.5 to the end

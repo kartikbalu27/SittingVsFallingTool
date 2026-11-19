@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+cf_s4_kneeling,subject4,kneel,0.75,10.5,,,none,,y,walks in 0-0.5; goes down 0.75-1.25; kneels upright 1.5-9.75; rises 10.0-10.5

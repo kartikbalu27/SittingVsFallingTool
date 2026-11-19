@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+cf_s4_sitting,subject4,sit,4.0,9.95,,,none,,y,moves the chair 0-3.75; lowers into it 4.0-4.5; seated 5.0 to the end

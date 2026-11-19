@@ -79,3 +79,16 @@
     - **Pose rule:** alerts on the first "sideways" frame of a track, and re-arms only after 1 s not sideways. That's generous: a flickering box gives one alert, not dozens.
     - **Jev:** alerts on the first 0.5 s sample at or above the cut-off, and re-arms after a sample below it.
     - The team's real trigger rule and alarm logic weren't provided, so these are stand-ins.
+38. **The held-out set has only one partly hidden fall.**
+    - `ho6_fall_hidden_cart` was meant to show a fall hidden behind a cart. The generated woman lands beside the cart, mostly in view, so it is labelled `occluded: none`. That leaves `ho5_fall_hidden_rack` as the only partly hidden held-out fall.
+    - Limit 2 ("at most 1 missed partly hidden fall") therefore can't fail on held-out. The held-out set says almost nothing about the occlusion half of the Week 4 question.
+    - Also, `ho3_lie_down` came out filmed from high and steep, not side-on as the prompt asked.
+    - Labels and occlusion were decided from the clips before any model or tool output was seen.
+39. **The held-out failures came mostly from noisy pose data, which the dev clips didn't show.**
+    - **Result:** the held-out check is a NO-GO against both Jev cut-offs. The tool caught 4 of 7 falls and raised a false alert on 1 of 4 sits, against 7/7 and 0/4 for Jev at 0.7.
+    - **Diagnosis:** read from the frozen tool's own output after the single held-out run; nothing was changed or rerun.
+      - `cf_s4_fall_forward` and `cf_s4_fall_backward`: both falls were seen as very fast drops (peaks 8.5 and 8.9). But the head's measured height jumped when detections dropped out (26% of frames) or head keypoints went missing (28%, so the box top was used instead). That tripped the "recovered" rule.
+      - `ho5_fall_hidden_rack`: just short of the "deep" margins (drop about 2.4–2.6 against 2.5, peak speed 4.2 against 4.0).
+      - `cf_s3_sitting`: a dropped detection behind the chair (21% of frames) produced a fake very fast drop (6.4) when she was found again.
+      - `ho3_lie_down`: a deliberate lie-down looked faster from a steep, high camera (2.7 against 1.5 on dev).
+    - **Fixes:** possible ones are smoothing the head height, not letting it switch between head keypoints and the box top, ignoring speed across detection gaps, and needing the "recovered" state for longer than one frame. Any of them would need a **new** held-out set to test, because these clips have now been seen.

@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+cf_s3_kneeling,subject3,kneel,2.0,9.5,,,none,,y,bends 2.0-2.75; kneeling 3.0-8.5; bends forward to get up 8.75-9.5; standing 9.75

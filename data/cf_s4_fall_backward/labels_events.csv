@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+cf_s4_fall_backward,subject4,fall,,9.6,3.25,4.5,none,,y,"standing at the dresser 0-3.0; falls backward 3.25; on his back, legs up 3.5-3.75; arms out, still 4.5"

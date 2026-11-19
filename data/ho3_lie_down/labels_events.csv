@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+ho3_lie_down,woman_hivis,lie_down,2.25,10.03,,,none,,y,"bends 2.25; hands to the floor 2.5; hands and knees 2.75-3.25; lowers onto her side 3.5-3.75; lying 4.0 to the end. Camera is high and steep, not side-on as the prompt asked"

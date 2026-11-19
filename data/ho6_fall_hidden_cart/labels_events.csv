@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+ho6_fall_hidden_cart,woman_hivis,fall,,10.03,1.75,2.75,none,,y,"trips 1.75; stumbles 2.0; hands down 2.5; prone 2.75 to the end. Intended to be hidden behind the cart, but she lands beside it, mostly in view; checked 2026-11-19: occluded = none"

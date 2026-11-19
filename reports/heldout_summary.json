@@ -1,0 +1,93 @@
+{
+  "config_sha256": "bc2e432f4a22b534c30adc910eda78fb7eb7d4d201c27274ddbcdb1135f04386",
+  "frozen_sha256": "bc2e432f4a22b534c30adc910eda78fb7eb7d4d201c27274ddbcdb1135f04386",
+  "clips": [
+    "ho1_sit_floor",
+    "ho2_sit_crate",
+    "ho3_lie_down",
+    "ho4_fall_plain",
+    "ho5_fall_hidden_rack",
+    "ho6_fall_hidden_cart",
+    "ho7_crouch",
+    "ho8_walk",
+    "cf_s3_fall_forward",
+    "cf_s3_fall_backward",
+    "cf_s3_sitting",
+    "cf_s3_kneeling",
+    "cf_s4_fall_forward",
+    "cf_s4_fall_backward",
+    "cf_s4_sitting",
+    "cf_s4_kneeling"
+  ],
+  "left_out": [],
+  "methods": {
+    "Temporal tool": {
+      "falls_detected": 4,
+      "falls_total": 7,
+      "falls_missed": 3,
+      "falls_censored": 0,
+      "nonfall_false_alerts": 2,
+      "nonfall_total": 8,
+      "unmatched_false_alerts": 0,
+      "false_alerts_per_hour": 45.3,
+      "video_minutes": 2.65,
+      "delay_ground_median": 1.31,
+      "delay_ground_max": 2.2,
+      "delay_onset_median": 2.5,
+      "sit_false_alerts": 1,
+      "sit_total": 4
+    },
+    "Jev >= 0.5 (1 frame)": {
+      "falls_detected": 7,
+      "falls_total": 7,
+      "falls_missed": 0,
+      "falls_censored": 0,
+      "nonfall_false_alerts": 4,
+      "nonfall_total": 8,
+      "unmatched_false_alerts": 0,
+      "false_alerts_per_hour": 90.6,
+      "video_minutes": 2.65,
+      "delay_ground_median": -0.5,
+      "delay_ground_max": -0.25,
+      "delay_onset_median": 0.75,
+      "sit_false_alerts": 1,
+      "sit_total": 4
+    },
+    "Jev >= 0.7 (1 frame)": {
+      "falls_detected": 7,
+      "falls_total": 7,
+      "falls_missed": 0,
+      "falls_censored": 0,
+      "nonfall_false_alerts": 1,
+      "nonfall_total": 8,
+      "unmatched_false_alerts": 0,
+      "false_alerts_per_hour": 22.7,
+      "video_minutes": 2.65,
+      "delay_ground_median": -0.25,
+      "delay_ground_max": 0.0,
+      "delay_onset_median": 0.75,
+      "sit_false_alerts": 0,
+      "sit_total": 4
+    },
+    "Pose rule (1 frame)": {
+      "falls_detected": 7,
+      "falls_total": 7,
+      "falls_missed": 0,
+      "falls_censored": 0,
+      "nonfall_false_alerts": 5,
+      "nonfall_total": 8,
+      "unmatched_false_alerts": 2,
+      "false_alerts_per_hour": 158.6,
+      "video_minutes": 2.65,
+      "delay_ground_median": -0.35,
+      "delay_ground_max": 0.5,
+      "delay_onset_median": 0.96,
+      "sit_false_alerts": 3,
+      "sit_total": 4
+    }
+  },
+  "go_no_go": {
+    "0.5": "NO-GO",
+    "0.7": "NO-GO"
+  }
+}

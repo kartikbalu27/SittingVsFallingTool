@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+ho5_fall_hidden_rack,woman_hivis,fall,,10.03,1.75,2.75,partial,,y,"trips 1.75 (arms up); falls sideways 2.0-2.25; down behind the box 2.5-2.75, head and shoulders visible beside it; moves on the floor (hands and knees) 4.25-6.0 but stays down; lying from 6.0"

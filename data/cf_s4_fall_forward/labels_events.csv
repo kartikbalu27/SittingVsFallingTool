@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+cf_s4_fall_forward,subject4,fall,,8.4,0.75,1.5,none,,y,only about 0.5 s standing at the start; lurches forward 0.75; on the floor 1.25; prone and still 1.5

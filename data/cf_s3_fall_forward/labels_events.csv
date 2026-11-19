@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+cf_s3_fall_forward,subject3,fall,,7.65,3.5,4.5,none,,y,stands near the door 0-3.0; walks in 3.0-3.25; pitches forward 3.5; hands down 3.75; prone 4.5
