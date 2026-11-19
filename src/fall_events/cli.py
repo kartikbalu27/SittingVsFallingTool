@@ -201,6 +201,23 @@ def _detect(args: argparse.Namespace) -> int:
     return 0
 
 
+def _jev_one(args: argparse.Namespace) -> int:
+    from .adapters import jev  # only this command needs typesafe-sdk
+
+    video, outdir = _resolve_clip(args)
+    r = jev.run_clip(video, outdir, max_requests=args.max_requests, dry_run=args.dry_run)
+    name = args.clip or video.name
+    if args.dry_run:
+        print(f"{name:24s} {r['frames']} frames, {r['new_calls']} new call(s) needed, about ${r['est_cost_usd']}")
+    else:
+        print(f"{name:24s} {r['frames']} frames, {r['new_calls']} new call(s), {r['failed']} failed -> {outdir / 'jev.csv'}")
+    return 0
+
+
+def _jev(args: argparse.Namespace) -> int:
+    return _each_clip(args, _jev_one)
+
+
 def _evaluate(args: argparse.Namespace) -> int:
     from . import report
 
@@ -237,6 +254,11 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--out", help="events.jsonl path (default: next to the input, or ./events.jsonl)")
     c.add_argument("--config", default=None)
     c.set_defaults(func=_detect, video=None, out_dir=None, split=None)
+    c = sub.add_parser("jev", help="ask Jev about one frame every 0.5 s -> jev.csv (paid API; cached; needs [jev])")
+    clip_args(c)
+    c.add_argument("--dry-run", action="store_true", help="count the calls needed; no API calls")
+    c.add_argument("--max-requests", type=int, default=100)
+    c.set_defaults(func=_jev)
     c = sub.add_parser("evaluate", help="event-level results for a split -> reports/<split>.md (offline)")
     c.add_argument("--split", default="dev")
     c.add_argument("--config", default=None)

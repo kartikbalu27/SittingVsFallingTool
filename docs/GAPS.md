@@ -71,3 +71,11 @@
 35. **Slow falls are not detected by design.**
     - A fall slower than `v_fast` (2 torso lengths per second, as seen) never starts a candidate, for example a slow collapse or sliding down a wall.
     - Those falls are missed, and nothing is logged for them. OmniFall's separate "fallen" state, which would cover this, isn't used (gap 23).
+36. **Jev's question changed from Weeks 2–3.**
+    - This week Jev is asked "Has the person fallen and is the person now on the ground?" instead of "Has the man fallen and is he now on the ground?", because several Week 4 clips show women.
+    - Every clip, including the 5 old ones, is re-asked with the new wording, so the Week 4 comparison is internally consistent.
+    - Jev's Week 4 answers on the old clips may differ slightly from Weeks 2–3, and aren't directly comparable with them.
+37. **The single-frame comparisons had to be turned into events, and that choice affects their scores.**
+    - **Pose rule:** alerts on the first "sideways" frame of a track, and re-arms only after 1 s not sideways. That's generous: a flickering box gives one alert, not dozens.
+    - **Jev:** alerts on the first 0.5 s sample at or above the cut-off, and re-arms after a sample below it.
+    - The team's real trigger rule and alarm logic weren't provided, so these are stand-ins.
