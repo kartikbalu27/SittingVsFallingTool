@@ -8,6 +8,7 @@ from pathlib import Path
 
 from . import __version__
 from . import config as cfgmod
+from . import freeze
 from .adapters.yolo_pose import DEFAULT_MODEL  # module imports only numpy at top level
 from . import labels as lab
 from .schema import read_poses
@@ -70,8 +71,12 @@ def _resolve_clip(args: argparse.Namespace) -> tuple[Path, Path]:
     """--clip ID uses data/ID/clip.mp4 and refuses clips whose manifest split isn't dev (before the freeze)."""
     if args.clip:
         split = {r["clip_id"]: r["split"] for r in csv.DictReader(open(DATA / "manifest.csv"))}.get(args.clip)
-        if split != "dev" and not args.allow_heldout:
-            raise SystemExit(f"{args.clip}: split is {split!r}, not dev. Held-out and demo clips are not run before the freeze (Step 7).")
+        if split is None:
+            raise SystemExit(f"{args.clip}: not in data/manifest.csv")
+        if split != "dev":
+            if not getattr(args, "allow_heldout", False):
+                raise SystemExit(f"{args.clip}: split is {split!r}, not dev; add --allow-heldout (only works after the freeze)")
+            freeze.check(split, cfgmod.load(getattr(args, "config", None))[1])
         return DATA / args.clip / "clip.mp4", DATA / args.clip
     if not args.video:
         raise SystemExit("give --clip <id> or --video <file>")
@@ -79,8 +84,7 @@ def _resolve_clip(args: argparse.Namespace) -> tuple[Path, Path]:
 
 
 def _split_clips(split: str) -> list[str]:
-    if split != "dev":
-        raise SystemExit(f"--split {split}: only dev can be batch-run before the freeze (Step 7)")
+    freeze.check(split, cfgmod.load(None)[1])
     return [r["clip_id"] for r in csv.DictReader(open(DATA / "manifest.csv")) if r["split"] == split]
 
 
@@ -218,6 +222,51 @@ def _jev(args: argparse.Namespace) -> int:
     return _each_clip(args, _jev_one)
 
 
+def _run(args: argparse.Namespace) -> int:
+    """New clip, one command: poses -> events -> overlay. Nothing in data/ is touched."""
+    import json
+    import time
+
+    from . import detector, overlay
+    from .adapters import yolo_pose
+
+    video, out_dir = Path(args.video), Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    cfg, sha = cfgmod.load(args.config)
+    meta = yolo_pose.extract(video, out_dir / "poses.jsonl", model_path=args.model, device=args.device)
+    frames = read_poses(out_dir / "poses.jsonl")
+    t0 = time.perf_counter()
+    events = detector.run(frames, cfg)
+    ms = 1000 * (time.perf_counter() - t0) / max(len(frames), 1)
+    rows = [e.row(sha) for e in events]
+    (out_dir / "events.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    if not args.no_overlay:
+        overlay.render(video, out_dir / "poses.jsonl", out_dir / "overlay.mp4", cfg["detector"]["kp_min_conf"])
+    print(f"{video.name}: {meta['frames']} frames at {meta['fps']:g} fps; pose {meta['pose_fps_steady']} frames/s "
+          f"(steady) on {meta['device']}; event logic {ms:.3f} ms/frame; config {sha[:12]}")
+    alerts = [r for r in rows if r["alert"]]
+    print(f"{len(rows)} event(s), {len(alerts)} alert(s) -> {out_dir / 'events.jsonl'}")
+    for r in rows:
+        ev = r["evidence"]
+        when = f"ALERT at {r['alert_time_s']:.2f} s" if r["alert"] else f"no alert ({ev.get('closed')})"
+        print(f"  track {r['track_id']} (raw {r['raw_track_ids']}) {r['event_type']}: start {r['event_start_s']:.2f} s, "
+              f"{when}, score {r['score']}, path/peak speed {ev.get('path', '-')}/{ev['peak_head_speed']}")
+    return 0
+
+
+def _reproduce(args: argparse.Namespace) -> int:
+    """Every metric from committed files (poses.jsonl, labels, jev.csv): no network, no GPU."""
+    from . import report
+
+    rc = report.evaluate_split("dev", None, DATA, write=True)
+    if freeze.frozen_sha():
+        has = [r["clip_id"] for r in csv.DictReader(open(DATA / "manifest.csv"))
+               if r["split"] == "heldout" and (DATA / r["clip_id"] / "poses.jsonl").exists()]
+        if has:
+            rc |= report.evaluate_split("heldout", None, DATA, write=True)
+    return rc
+
+
 def _evaluate(args: argparse.Namespace) -> int:
     from . import report
 
@@ -259,6 +308,16 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--dry-run", action="store_true", help="count the calls needed; no API calls")
     c.add_argument("--max-requests", type=int, default=100)
     c.set_defaults(func=_jev)
+    c = sub.add_parser("run", help="NEW CLIP, ONE COMMAND: video -> poses.jsonl, events.jsonl, overlay.mp4 (needs [yolo])")
+    c.add_argument("--video", required=True)
+    c.add_argument("--out-dir", required=True)
+    c.add_argument("--config", default=None)
+    c.add_argument("--model", default=str(DEFAULT_MODEL))
+    c.add_argument("--device", default=None)
+    c.add_argument("--no-overlay", action="store_true")
+    c.set_defaults(func=_run)
+    c = sub.add_parser("reproduce", help="rebuild every report from committed files (offline, no GPU)")
+    c.set_defaults(func=_reproduce)
     c = sub.add_parser("evaluate", help="event-level results for a split -> reports/<split>.md (offline)")
     c.add_argument("--split", default="dev")
     c.add_argument("--config", default=None)

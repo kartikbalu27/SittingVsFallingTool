@@ -13,6 +13,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+from fall_events import config, freeze  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 STEP, COLS, THUMB_W = 0.25, 8, 240
 
@@ -53,8 +56,10 @@ def main(argv: list[str]) -> None:
     if not ids:
         ids = [c for c, s in split.items() if s == "dev"]
     for c in ids:
-        if split.get(c) != "dev" and not allow:
-            sys.exit(f"{c}: split is {split.get(c)!r}, not dev. Refusing before the freeze (use --allow-heldout after Step 7).")
+        if split.get(c) != "dev":
+            if not allow:
+                sys.exit(f"{c}: split is {split.get(c)!r}, not dev; add --allow-heldout (only works after the freeze)")
+            freeze.check(split.get(c), config.load()[1])
         sheet(c)
 
 

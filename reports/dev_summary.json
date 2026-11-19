@@ -1,5 +1,6 @@
 {
   "config_sha256": "bc2e432f4a22b534c30adc910eda78fb7eb7d4d201c27274ddbcdb1135f04386",
+  "frozen_sha256": "bc2e432f4a22b534c30adc910eda78fb7eb7d4d201c27274ddbcdb1135f04386",
   "clips": [
     "w2_fall",
     "t1_bend_slip",
@@ -86,5 +87,9 @@
       "sit_false_alerts": 1,
       "sit_total": 4
     }
+  },
+  "go_no_go": {
+    "0.5": "GO (not validated)",
+    "0.7": "INCONCLUSIVE"
   }
 }

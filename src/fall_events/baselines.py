@@ -63,3 +63,18 @@ def jev_alerts(rows: list[tuple[float, float | None]], cutoff: float) -> list[fl
         else:
             armed = True
     return out
+
+
+def pose_sideways(frames: list[Frame], cfg: dict) -> list[tuple[float, bool]]:
+    """Per frame: is any person box 'sideways' (the pose rule's single-frame state)? For the frame-level appendix."""
+    d, b = cfg["detector"], cfg["baselines"]
+    out = []
+    for f in frames:
+        side = False
+        for p in f.persons:
+            if p.confidence < d["det_min_conf"]:
+                continue
+            o = observe(f.t, p, d["kp_min_conf"])
+            side = side or o.aspect >= b["pose_rule_aspect"] or (o.torso_deg is not None and o.torso_deg >= b["pose_rule_torso_deg"])
+        out.append((f.t, side))
+    return out

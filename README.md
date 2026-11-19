@@ -24,7 +24,29 @@ See the alert-policy table in `docs/EVENT_DEFINITIONS.md` and the docstring of `
 ## Docs
 `docs/EVENT_DEFINITIONS.md` (labels, alert policy), `docs/THRESHOLDS.md` (go/no-go limits), `docs/PAPER_NOTES.md`, `docs/GAPS.md`.
 
-## Commands so far
+## Run it on a new clip (one command, no code edits)
+```bash
+fall-events run --video new_clip.mp4 --out-dir out/new_clip
+```
+Writes `out/new_clip/poses.jsonl` (+ `.meta.json`), `events.jsonl` (one JSON line per event) and `overlay.mp4`.
+If you already have the team's YOLO output for the clip, skip the pose model: `fall-events detect --poses yolo.jsonl --out events.jsonl`.
+
+## Example input and output
+- Input format, one line: `examples/team_sample_line.jsonl` (the team's sample; keypoints after the first were filled in for testing).
+- Full example input: `data/d4_fall_forward/poses.jsonl`. Its output: `examples/d4_fall_forward_events.jsonl`.
+- Each event line has: `track_id`, `raw_track_ids` (tracker IDs joined by stitching), `event_type`
+  (`fall`, `fall_occluded`, `recovered`, `sit_or_crouch`, `unclear_down`, `unclear`), `event_start_s`, `alert_time_s`,
+  `alert`, `score` (a rule score in [0,1], **not a probability**), `evidence` (every number the rule used), `config_sha256`, `tool_version`.
+
+## Reproduce every metric (offline, one command)
+```bash
+fall-events reproduce
+```
+Rebuilds `reports/dev.md` (and `reports/heldout.md` after the freeze) from committed `poses.jsonl`, labels and `jev.csv` files.
+No network, no GPU. Rebuilding from the videos instead: `fall-events poses --split dev`, then `fall-events jev --split dev`
+(paid API, cached in `runs/jev_cache.jsonl`), then `fall-events reproduce`.
+
+## Commands
 | Command | What it does | Needs |
 |---|---|---|
 | `fall-events poses --video new.mp4 --out-dir out/` | YOLO pose + ByteTrack on every frame -> `poses.jsonl` (+ `.meta.json`: versions, model hash, device, speed) | `[yolo]` |
@@ -38,4 +60,4 @@ See the alert-policy table in `docs/EVENT_DEFINITIONS.md` and the docstring of `
 | `fall-events check-poses <poses.jsonl>` | validates a pose file against the team format | core only |
 | `fall-events check-labels --split dev` | checks event labels against `docs/EVENT_DEFINITIONS.md` | core only |
 
-More are added step by step.
+All commands: `fall-events --help`. Held-out clips can only be used after the freeze (`configs/FROZEN.sha256` must match the config).
