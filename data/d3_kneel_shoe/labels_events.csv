@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+d3_kneel_shoe,man_grey_shirt,kneel,2.0,10.03,,,none,,y,lunges down to one knee 2.0-2.5; kneels tying the lace to the end

@@ -1,0 +1,30 @@
+# fall-events configuration. Every number the event logic and scoring use lives here.
+# The sha256 of this file is written into every output. Values below are the STARTING values
+# from the plan; Step 5 tunes the detector values on dev clips only, then the file is frozen (Step 7).
+
+scoring:                    # from docs/EVENT_DEFINITIONS.md and docs/THRESHOLDS.md
+  d_max_s: 4.0              # alert must come within this long after `ground`, else it is a miss
+  min_tail_s: 2.5           # falls with less video than this after `ground` are censored; between this and d_max the window ends at clip end
+  onset_slack_s: 0.5        # an alert up to this long before `onset` still matches the fall
+  nonfall_tail_s: 3.0       # an alert up to this long after a non-fall event ends is charged to it
+
+detector:
+  kp_min_conf: 0.3          # keypoints below this confidence count as missing
+  det_min_conf: 0.3         # person boxes below this confidence are ignored
+  track_hold_s: 1.0         # a track missing for up to this long keeps its last state
+  dup_overlap: 0.7          # two boxes in one frame overlapping by more than this share of the smaller box = one person; keep the higher-confidence box
+  stitch_gap_s: 2.0         # a new track starting within this long of a lost one, nearby, is stitched on
+  stitch_dist_h: 0.75       # "nearby": centre distance in units of the person's standing height
+  ref_window_s: 3.0         # standing height = median box height over this long while upright
+  upright_max_torso_deg: 30 # torso within this angle of vertical counts as upright
+  drop_frac: 0.4            # fall candidate: head/top drops by at least this fraction of standing height ...
+  drop_window_s: 1.0        # ... within this long
+  persist_s: 2.0            # P: must stay down / lowered (or lost after the drop) this long before alerting
+  down_min_torso_deg: 60    # torso at least this far from vertical counts as horizontal
+  lowered_min_drop: 0.3     # top at least this far below standing height counts as lowered
+  lost_after_drop_s: 1.0    # vanishing within this long after a fast drop -> fall_occluded path
+
+baselines:
+  pose_rule_aspect: 1.0     # single-frame pose rule: box width/height at or above this ...
+  pose_rule_torso_deg: 60   # ... or torso at least this far from vertical -> "sideways"
+  jev_cutoffs: [0.5, 0.7]   # single-frame Jev alerts at P(yes) >= each of these

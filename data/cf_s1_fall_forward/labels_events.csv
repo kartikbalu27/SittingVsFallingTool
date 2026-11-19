@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+cf_s1_fall_forward,subject1,fall,,9.5,6.0,7.0,none,,y,walks in far from the camera 0-5.75; pitches forward 6.0; hands down 6.5; prone 7.0. Censored: 2.5 s after ground

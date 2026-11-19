@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+cf_s2_sitting,subject2,sit,1.5,5.6,,,none,,y,"pulls the chair over, lowers 1.5-3.0, seated 3.25 to the end"

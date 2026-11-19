@@ -3,9 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import csv
+from pathlib import Path
 
 from . import __version__
+from . import config as cfgmod
+from .adapters.yolo_pose import DEFAULT_MODEL  # module imports only numpy at top level
+from . import labels as lab
 from .schema import read_poses
+
+DATA = Path(__file__).resolve().parents[2] / "data"
 
 
 def _check_poses(args: argparse.Namespace) -> int:
@@ -15,13 +22,190 @@ def _check_poses(args: argparse.Namespace) -> int:
     return 0
 
 
+def _check_labels(args: argparse.Namespace) -> int:
+    cfg, sha = cfgmod.load(args.config)
+    d_max, min_tail = cfg["scoring"]["d_max_s"], cfg["scoring"]["min_tail_s"]
+    manifest = {r["clip_id"]: r for r in csv.DictReader(open(DATA / "manifest.csv"))}
+    ids = args.clips or [c for c, r in manifest.items() if r["split"] == args.split]
+    bad = unchecked = 0
+    counts = {"fall": 0, "fall (short tail, scored)": 0, "fall (censored)": 0, "nonfall": 0, "neither": 0}
+    for cid in ids:
+        path = DATA / cid / "labels_events.csv"
+        if not path.exists():
+            print(f"{cid:24s} MISSING labels_events.csv")
+            bad += 1
+            continue
+        dur = float(manifest[cid]["duration_s"]) if manifest.get(cid, {}).get("duration_s") else None
+        evs = lab.read(path)
+        notes = []
+        for ev in evs:
+            for prob in lab.problems(ev, cid, dur):
+                print(f"{cid:24s} PROBLEM: {ev.label}: {prob}")
+                bad += 1
+            unchecked += not ev.checked
+            status = lab.tail_status(ev, dur, d_max, min_tail) if ev.kind == "fall" and dur is not None and ev.ground is not None else "full"
+            if status == "censored":
+                counts["fall (censored)"] += 1
+                notes.append(f"censored: {dur - ev.ground:.2f} s after ground < {min_tail}")
+            elif status == "short":
+                counts["fall (short tail, scored)"] += 1
+                notes.append(f"short tail: window ends at clip end, {dur - ev.ground:.2f} s after ground")
+            else:
+                counts[ev.kind] += 1
+        summary = ", ".join(f"{e.label}" for e in evs) or "no events"
+        print(f"{cid:24s} {summary}{'  [' + '; '.join(notes) + ']' if notes else ''}")
+    print("\nTotals: " + ", ".join(f"{k} {v}" for k, v in counts.items()))
+    print(f"Rows checked: {'all' if not unchecked else f'{unchecked} still checked=n'}")
+    if bad:
+        print("\nFAIL")
+        return 1
+    if unchecked:
+        print("\nNOT YET: open each clip, fix any row, then set checked=y")
+        return 1
+    print("\nPASS")
+    return 0
+
+
+def _resolve_clip(args: argparse.Namespace) -> tuple[Path, Path]:
+    """--clip ID uses data/ID/clip.mp4 and refuses clips whose manifest split isn't dev (before the freeze)."""
+    if args.clip:
+        split = {r["clip_id"]: r["split"] for r in csv.DictReader(open(DATA / "manifest.csv"))}.get(args.clip)
+        if split != "dev" and not args.allow_heldout:
+            raise SystemExit(f"{args.clip}: split is {split!r}, not dev. Held-out and demo clips are not run before the freeze (Step 7).")
+        return DATA / args.clip / "clip.mp4", DATA / args.clip
+    if not args.video:
+        raise SystemExit("give --clip <id> or --video <file>")
+    return Path(args.video), Path(args.out_dir or ".")
+
+
+def _split_clips(split: str) -> list[str]:
+    if split != "dev":
+        raise SystemExit(f"--split {split}: only dev can be batch-run before the freeze (Step 7)")
+    return [r["clip_id"] for r in csv.DictReader(open(DATA / "manifest.csv")) if r["split"] == split]
+
+
+def _each_clip(args: argparse.Namespace, one) -> int:
+    if args.split:
+        for cid in _split_clips(args.split):
+            args.clip = cid
+            one(args)
+        return 0
+    return one(args)
+
+
+def _poses_one(args: argparse.Namespace) -> int:
+    from .adapters import yolo_pose  # only this command needs ultralytics
+
+    video, outdir = _resolve_clip(args)
+    out = Path(args.out) if args.out and not args.split else outdir / "poses.jsonl"
+    meta = yolo_pose.extract(video, out, model_path=args.model, device=args.device)
+    name = args.clip or video.name
+    print(f"{name:24s} {meta['frames']} frames at {meta['fps']:g} fps | steady {meta['pose_fps_steady']} "
+          f"frames/s on {meta['device']} (overall {meta['pose_fps_overall']}, incl. start-up) -> {out}")
+    return 0
+
+
+def _poses(args: argparse.Namespace) -> int:
+    return _each_clip(args, _poses_one)
+
+
+def _overlay_one(args: argparse.Namespace) -> int:
+    from . import overlay
+
+    video, outdir = _resolve_clip(args)
+    poses = Path(args.poses) if args.poses and not args.split else outdir / "poses.jsonl"
+    out = Path(args.out) if args.out and not args.split else outdir / "overlay.mp4"
+    print(f"wrote {overlay.render(video, poses, out)}")
+    return 0
+
+
+def _overlay(args: argparse.Namespace) -> int:
+    return _each_clip(args, _overlay_one)
+
+
+def _quality(args: argparse.Namespace) -> int:
+    from . import quality
+
+    cfg, sha = cfgmod.load(args.config)
+    det = cfg["detector"]
+    manifest = {r["clip_id"]: r for r in csv.DictReader(open(DATA / "manifest.csv"))}
+    ids = args.clips or _split_clips(args.split)
+    cols = ["clip", "frames", "no person", "2+ boxes", "duplicates", "no torso", "no head", "IDs", "ID changes",
+            "longest gap s", "fall-window torso", "pose fps (steady)"]
+    rows = []
+    for cid in ids:
+        p = DATA / cid / "poses.jsonl"
+        if not p.exists():
+            print(f"{cid}: no poses.jsonl (run `fall-events poses --clip {cid}`)")
+            continue
+        falls = []
+        lp = DATA / cid / "labels_events.csv"
+        if lp.exists():
+            falls = [(e.onset, e.ground) for e in lab.read(lp) if e.label == "fall"]
+        q = quality.summarise_file(p, kp_min=det["kp_min_conf"], det_min=det["det_min_conf"],
+                                   dup_overlap=det["dup_overlap"], falls=falls, persist_s=det["persist_s"])
+        sp = quality.meta_speed(p)
+        pct = lambda k: f"{q[k]} ({100 * q[k] / q['frames']:.0f}%)" if q[k] else "0"
+        rows.append([cid, q["frames"], pct("no_person"), pct("multi_box"), pct("duplicate_boxes"),
+                     pct("main_no_torso"), pct("main_no_head"), len(q["track_ids"]), q["id_changes"],
+                     q["longest_gap_s"], ", ".join(f"{100 * c:.0f}%" for c in q["fall_window_torso"] if c is not None) or "-",
+                     sp.get("fps_steady", "-")])
+    md = ["# Pose data quality (" + ("selected clips" if args.clips else args.split) + ")", "",
+          f"Pose model and tracker from each clip's `poses.jsonl.meta.json`. Config sha256 `{sha[:12]}`: "
+          f"keypoint min conf {det['kp_min_conf']}, box min conf {det['det_min_conf']}, duplicate overlap {det['dup_overlap']}.",
+          "", "- **no person**: frames with no person box. **2+ boxes**: frames with more than one box; "
+          "**duplicates**: of those, two boxes on one person.",
+          "- **no torso / no head**: the main box lacks a shoulder or a hip / any head point.",
+          "- **ID changes**: the main person's track ID changed (a broken track). Every dev clip has one person.",
+          "- **fall-window torso**: share of frames from onset to ground + P with torso keypoints, per labelled fall.",
+          "", "| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
+    md += ["| " + " | ".join(str(v) for v in r) + " |" for r in rows]
+    tag = "selected" if args.clips else args.split
+    out = Path(args.out) if args.out else DATA.parent / "reports" / f"pose_quality_{tag}.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(md) + "\n")
+    print("\n".join(md[-len(rows) - 2:]))
+    print(f"\nwrote {out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="fall-events", description="Offline, causal sit-vs-fall event tool.")
     p.add_argument("--version", action="version", version=f"fall-events {__version__}")
     sub = p.add_subparsers(dest="cmd")
+
+    def clip_args(c):
+        c.add_argument("--clip", help="clip ID in data/ (dev clips only before the freeze)")
+        c.add_argument("--video", help="any video file (alternative to --clip)")
+        c.add_argument("--out-dir", help="folder for outputs when using --video (default: current folder)")
+        c.add_argument("--allow-heldout", action="store_true", help="only after the freeze (Step 7)")
+        c.add_argument("--split", help="run every clip in this split (dev only before the freeze)")
+
+    c = sub.add_parser("poses", help="run YOLO pose + tracking on a video -> poses.jsonl (needs the [yolo] extra)")
+    clip_args(c)
+    c.add_argument("--out", help="poses.jsonl path (default: <folder>/poses.jsonl)")
+    c.add_argument("--model", default=str(DEFAULT_MODEL), help="pose weights (default: models/yolo11n-pose.pt)")
+    c.add_argument("--device", default=None, help="mps, cuda or cpu (default: best available)")
+    c.set_defaults(func=_poses)
+    c = sub.add_parser("overlay", help="draw boxes, IDs and keypoints onto the video, to check tracking")
+    clip_args(c)
+    c.add_argument("--poses", help="poses.jsonl (default: <folder>/poses.jsonl)")
+    c.add_argument("--out", help="overlay.mp4 path (default: <folder>/overlay.mp4)")
+    c.set_defaults(func=_overlay)
+    c = sub.add_parser("quality", help="pose data-quality summary: missing people/keypoints, duplicate boxes, broken tracks")
+    c.add_argument("clips", nargs="*", help="clip IDs (default: every clip in --split)")
+    c.add_argument("--split", default="dev")
+    c.add_argument("--config", default=None)
+    c.add_argument("--out", help="markdown path (default: reports/pose_quality_<split>.md)")
+    c.set_defaults(func=_quality)
     c = sub.add_parser("check-poses", help="validate a poses.jsonl file against the expected format")
     c.add_argument("poses")
     c.set_defaults(func=_check_poses)
+    c = sub.add_parser("check-labels", help="check the event labels against docs/EVENT_DEFINITIONS.md")
+    c.add_argument("clips", nargs="*", help="clip IDs (default: every clip in --split)")
+    c.add_argument("--split", default="dev")
+    c.add_argument("--config", default=None)
+    c.set_defaults(func=_check_labels)
     args = p.parse_args(argv)
     if not getattr(args, "func", None):
         p.print_help()

@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+w2_fall,man_hivis,fall,,10.03,2.25,3.5,none,,y,slip starts 2.25 (arms out); sliding on side 3.25; still by 3.5

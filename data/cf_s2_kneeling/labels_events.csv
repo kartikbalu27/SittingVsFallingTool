@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+cf_s2_kneeling,subject2,kneel,0.5,6.5,,,none,,y,"fast kneel 0.5-1.0 (about 0.5 s, as fast as a fall); kneels to the end"

@@ -18,3 +18,44 @@
     - OmniFall's annotators settled hidden cases by discussion, and the paper gives no written rule.
     - Our rule is our own: label it a fall if the start of the descent is visible and the person is visibly down afterwards, otherwise `unclear`.
     - A different rule would change which hidden falls count, and so the miss rate on them.
+25. **The real footage (CAUCAFall) isn't a warehouse.**
+    - It's one simulated home room, filmed by one infrared corner camera, with ten young adults. They're acting the falls while wearing knee and elbow pads.
+    - It gives real human motion, unlike Veo, but not real warehouse conditions or real accidents.
+    - It has sitting and kneeling, but no lying down on purpose and no crouching. Which of its clips are occluded isn't listed.
+26. **CAUCAFall's terms need a second look.**
+    - The dataset page says CC BY 4.0. The hosting site's footer also reserves rights for "text and data mining, AI training and similar technologies".
+    - We only run models on it, and train nothing. But sending its frames to TypeSafe (Jev) is an outside use the team should approve.
+27. **The CAUCAFall videos don't match the paper's description.**
+    - The paper says 1080×960 at 23 fps. The downloaded `.avi` files are **720×480 at 20 fps** (ffprobe, all 16 chosen clips).
+    - We use what the files say, so pose timestamps are at 20 fps. The paper's figures may describe the PNG frames, or an earlier version.
+    - The person is also smaller in the frame than in the Flow clips, which may mean more missed keypoints.
+28. **Many CAUCAFall clips are short, so some falls may be censored.**
+    - The camera only records while it detects motion, and the chosen clips run **5.3–13.1 s**. Four dev clips are under 6.5 s.
+    - If a clip ends less than 4 s after the person reaches the ground, the fall is censored under our scoring rules, for every method. So CAUCAFall may give fewer scorable falls than planned.
+    - This will be checked during labelling: dev clips now, held-out clips after the freeze.
+    - **Confirmed on the dev labels (2026-11-19):** all 4 CAUCAFall dev falls are censored, with 1.45–3.8 s of video after `ground`. So are 2 of the Week 3 falls (`t1_bend_slip` and `h1_dark_overhead`, with about 2 s left).
+    - That leaves only 4 of the 10 dev falls scorable under the 4 s rule, and all 4 are Flow clips.
+    - **Fix (decided 2026-11-19, before tuning):** falls with at least 2.5 s after `ground` are now scored, with the window cut at the clip's end (see the change log in `EVENT_DEFINITIONS.md`). That gives 7 scorable dev falls.
+    - Censored falls with less than 2.5 s left are `t1_bend_slip`, `h1_dark_overhead` and `cf_s2_fall_backward`.
+    - The rule is harsher on slower methods, which includes our tool.
+29. **The dev labels had one drafter and one checker, and most rows got a quick check.**
+    - I drafted all 21 dev label rows from 0.25 s contact sheets. One person checked them, and none changed.
+    - The 6 rows I flagged as uncertain were checked closely. The other 14 were checked quickly.
+    - Nobody labelled the clips independently, so there's no agreement figure. Event times are probably accurate to about ±0.25 s, which matters for the delay numbers.
+30. **The tracker breaks the track at the moment of the fall.**
+    - In `t3_slow_hidden`, ByteTrack started a new track ID (5) at 3.62 s, just as he trips (labelled onset 3.75 s). For 0.6 s two overlapping boxes sat on the one man (IDs 1 and 5), and then only ID 5 was left.
+    - A rule that followed one track ID would see a person vanish and a new person appear already low, and miss the fall.
+    - The tool therefore merges duplicate boxes (`dup_overlap`) and stitches broken tracks (`stitch_gap_s`, `stitch_dist_h`).
+    - How often this happens across clips is in `reports/pose_quality_dev.md`. The team's own tracker may break in different places (gap 21).
+    - **Across all 18 dev clips:** the track breaks during the fall in 2 of the 7 scored falls.
+      - `t3_slow_hidden`: IDs 1 → 5.
+      - `d5_fall_behind_boxes`: IDs 1 → 2 → 5, all within 0.4 s, as he goes behind the boxes.
+      - Without stitching, both falls would look like a new person appearing already on the floor.
+31. **The pose model loses people who are sitting or kneeling in the real footage.**
+    - In `cf_s1_sitting`, nobody is detected in 20% of frames. The track ID changes 5 times (1 → 2 → 9 → 10), with gaps of up to 1.1 s, as the chair and desk hide her.
+    - In `cf_s1_kneeling`, nobody is detected in 15% of frames, with gaps of up to 1.05 s, while she kneels bent over.
+    - This is the main false-alert risk for the `fall_occluded` path ("drops, then disappears"). A deliberate sit or kneel followed by a lost detection could look like a hidden fall.
+    - The rule must see a **fast** drop before the person is lost. These two clips are the test of that.
+32. **A false "person" at the frame edge.**
+    - In `w2_fall`, a thin box along the left edge (40 px wide, confidence 0.26–0.31) flickers on and off from 3.2 s, with its own track ID.
+    - It never moves, so it can't trigger a fall. But it shows that the tool must judge each track separately, and ignore boxes below `det_min_conf`.

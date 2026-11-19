@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+d2_lie_down,man_grey_shirt,lie_down,2.25,10.03,,,none,,y,"squats 2.25-3.0, sits back 3.25-3.75, lies on back 4.0; one continuous controlled movement, no pause"

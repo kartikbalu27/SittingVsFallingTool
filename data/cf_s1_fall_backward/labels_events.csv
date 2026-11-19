@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+cf_s1_fall_backward,subject1,fall,,6.25,2.25,3.5,none,,y,standing at the TV unit; goes down backward 2.25; sitting on the floor 2.75; lying 3.5. Censored: 2.75 s after ground

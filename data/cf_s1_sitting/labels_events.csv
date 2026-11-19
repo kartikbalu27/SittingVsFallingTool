@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+cf_s1_sitting,subject1,sit,1.25,9.35,,,partial,,y,pulls the chair in and sits 1.25-2.0; seated at the desk to the end; chair and desk hide part of the body

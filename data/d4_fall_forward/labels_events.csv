@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+d4_fall_forward,man_grey_shirt,fall,,10.03,2.0,3.25,none,,y,foot catches the strap 2.0; dives 2.25; hands hit 2.5; prone and still 3.25

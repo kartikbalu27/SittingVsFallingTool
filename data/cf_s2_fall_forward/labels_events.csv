@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+cf_s2_fall_forward,subject2,fall,,5.3,0.75,1.5,none,,y,only 0.5 s standing at the start; lurches forward 0.75; hands and knees 1.0; prone 1.5. Censored: 3.8 s after ground

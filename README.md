@@ -22,4 +22,13 @@ One JSON object per frame, the same as the team's YOLO output. See `examples/tea
 `docs/EVENT_DEFINITIONS.md` (labels, alert policy), `docs/THRESHOLDS.md` (go/no-go limits), `docs/PAPER_NOTES.md`, `docs/GAPS.md`.
 
 ## Commands so far
-`fall-events --version`, `fall-events check-poses <poses.jsonl>`. More are added step by step.
+| Command | What it does | Needs |
+|---|---|---|
+| `fall-events poses --video new.mp4 --out-dir out/` | YOLO pose + ByteTrack on every frame -> `poses.jsonl` (+ `.meta.json`: versions, model hash, device, speed) | `[yolo]` |
+| `fall-events poses --clip <id>` / `--split dev` | same, for clips in `data/` (dev only before the freeze) | `[yolo]` |
+| `fall-events overlay --clip <id>` / `--video ... --out-dir ...` | draws boxes, track IDs and keypoints onto the video, to check tracking by eye | `[yolo]` (OpenCV) + ffmpeg |
+| `fall-events quality --split dev` | data-quality table: no person, duplicate boxes, missing torso/head keypoints, broken tracks -> `reports/pose_quality_dev.md` | core only |
+| `fall-events check-poses <poses.jsonl>` | validates a pose file against the team format | core only |
+| `fall-events check-labels --split dev` | checks event labels against `docs/EVENT_DEFINITIONS.md` | core only |
+
+More are added step by step.

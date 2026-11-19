@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+t2_sit,man_grey_shirt,sit,3.0,10.03,,,none,y,y,"quick lowering 3.0-3.75 against the shelf, legs out by 4.25; sits to the end. Week 3 false alarm at 5.0-5.5"

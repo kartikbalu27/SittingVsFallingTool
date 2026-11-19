@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+d5_fall_behind_boxes,man_grey_shirt,fall,,10.03,2.0,3.0,partial,,y,"leans/stumbles over the stack 2.0; descent hidden behind the stack 2.25-2.5 (only legs visible); on the floor left of the stack 2.75, still 3.0. Labelled fall per user decision 2026-11-19: stumble start visible, down visible"

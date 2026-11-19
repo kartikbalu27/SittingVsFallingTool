@@ -45,7 +45,8 @@ These rules apply to the tool and to both comparison methods (single-frame Jev a
 | **False alert on a non-fall event** | An alert between a non-fall event's `start_s` and 3.0 s after its `end_s`. A non-fall event counts once, however many alerts it draws. |
 | **Unmatched false alert** | An alert that matches neither a fall nor a non-fall event, for example during ordinary walking. |
 | **Alert inside an `unclear` or `fall_recovered` window** | Neither credited nor penalised. It is listed separately. |
-| **Censored fall** | The clip ends less than D_max after `ground_s`. The method doesn't get the full window, so the fall is left out of both "detected" and "total falls" for **every** method. It is listed separately. This affects some Week 2–3 clips (gap 22). New clips are generated with the action early to avoid it. |
+| **Short-tail fall** | The clip ends less than D_max after `ground_s`, but at least **2.5 s** after it (`min_tail_s`: the 2 s persistence wait plus a margin). The fall **is scored**, but its window ends at the clip's end instead of `ground_s + D_max`. No alert by the end counts as a miss, for every method. This is harsher on slower methods, which includes our tool. Such falls are marked in the results. |
+| **Censored fall** | Less than 2.5 s of video after `ground_s`. Too short for any method to show it waited, so the fall is left out of both "detected" and "total falls" for **every** method. It is listed separately. This affects some Week 2–3 clips and CAUCAFall clips (gaps 22, 28). |
 
 **Metrics reported:**
 - falls detected / total falls
@@ -117,3 +118,4 @@ All the numbers in this policy live in `configs/default.yaml`, and its sha256 is
 |---|---|---|
 | 2026-11-17 | First draft | Step 1 |
 | 2026-11-18 | Fixed. Added `fall_recovered`, the hidden-fall rule, the sit-then-lie rule, the delay reasoning, and what the tool does not do | Paper notes (`PAPER_NOTES.md`) |
+| 2026-11-19 | Added the **short-tail fall** rule: a fall with at least 2.5 s (but less than D_max) of video after `ground` is scored with a window cut at the clip's end. Only falls with less than 2.5 s left are censored. Decided before any tuning, from the label timings alone, with no model or tool output seen | All 4 CAUCAFall dev falls and 2 Week 3 falls ended less than 4 s after `ground`, so only 4 generated falls would have been scored (gap 28) |

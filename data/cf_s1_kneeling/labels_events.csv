@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+cf_s1_kneeling,subject1,kneel,2.0,10.95,,,none,,y,"bends 2.0-2.75, on both knees by 3.5, bent over on knees to the end"

@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+t3_slow_hidden,man_grey_shirt,fall,,10.03,3.75,5.25,partial,y,y,"trips on a pallet board 3.75; stumbles 4.0-4.75; hands and knees 5.25; lying 6.0+, lower body behind the stack. Week 3 miss at 6.0"

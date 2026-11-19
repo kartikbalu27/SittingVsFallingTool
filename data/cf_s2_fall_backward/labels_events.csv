@@ -1,0 +1,2 @@
+clip_id,person,label,start_s,end_s,onset_s,ground_s,occluded,known_failure,checked,notes
+cf_s2_fall_backward,subject2,fall,,5.95,2.75,4.5,none,,y,turns from the TV unit 2.5; falls backward 2.75; on his back 3.25; legs roll over 3.5-4.25; still 4.5. Censored: 1.45 s after ground
